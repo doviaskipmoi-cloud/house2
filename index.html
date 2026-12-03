@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrimeNest USA — Demo</title>
+<style>
+:root{--navy:#0f172a;--green:#16a34a;--bg:#f3f6fa;--ink:#172033;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--navy);color:white;padding:14px max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:20px;font-weight:800}.brand span{color:#4ade80}.demo{font-size:12px;color:#bbf7d0}
+main{max-width:1200px;margin:28px auto;padding:0 18px}.hero{padding:30px;border-radius:18px;background:linear-gradient(120deg,#0f172a,#1e3a5f);color:white;margin-bottom:22px}
+.hero h1{margin:0 0 8px;font-size:clamp(26px,4vw,40px)}.filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;margin-top:20px}
+input,select,button{font:inherit;border:1px solid #cbd5e1;border-radius:9px;padding:11px;background:white;color:var(--ink)}
+button{cursor:pointer;font-weight:700}.primary{background:var(--green);color:white;border:0}.secondary{background:white}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card,.panel{background:white;border-radius:14px;overflow:hidden;box-shadow:0 3px 14px #0f172a0c}
+.photo{height:190px;background-size:cover;background-position:center;position:relative}.badge{position:absolute;top:12px;left:12px;background:#0f172ae8;color:white;padding:5px 9px;border-radius:20px;font-size:12px}
+.cardbody{padding:16px}.price{font-size:22px;font-weight:800}.muted{color:var(--muted)}.specs{display:flex;gap:14px;margin:10px 0;color:#475569}.card button{width:100%;margin-top:10px}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;padding:24px}
+.hidden{display:none!important}.detailtop{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:180px 180px;gap:8px;border-radius:14px;overflow:hidden;margin:16px 0}
+.detailtop img{width:100%;height:100%;object-fit:cover;cursor:pointer}.detailtop img:first-child{grid-row:span 2}
+.detail-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:20px}
+.floor{width:100%;max-width:620px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px}
+.room{cursor:pointer;fill:#dbeafe;stroke:#334155;stroke-width:2}.room:hover,.room.active{fill:#86efac}
+.roomnav{position:sticky;top:58px;background:var(--bg);padding:10px 0;z-index:2;display:flex;gap:8px;overflow:auto}
+.roomnav button{white-space:nowrap;padding:8px 11px}.roomsection{padding:18px;margin:14px 0;border:1px solid #e2e8f0;border-radius:12px;scroll-margin-top:120px}
+.stickybox{position:sticky;top:80px;align-self:start;padding:20px}.fee{font-size:25px;color:var(--green);font-weight:850}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.formgrid label{display:grid;gap:5px}.wide{grid-column:1/-1}
+.notice{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;margin:14px 0}
+footer{text-align:center;color:var(--muted);padding:25px}
+#lightbox{position:fixed;inset:0;background:#020617ed;z-index:10;display:flex;align-items:center;justify-content:center}
+#lightbox img{max-width:85vw;max-height:82vh}.lightcontrols{position:absolute;top:18px;right:18px;display:flex;gap:8px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.detail-layout{grid-template-columns:1fr}.stickybox{position:static}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+@media(max-width:540px){.grid{grid-template-columns:1fr}.detailtop{grid-template-rows:130px 130px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<header><div class="brand">PrimeNest <span>USA</span></div><div class="demo">DEMO — fictional listings, no real payments</div></header>
+<main>
+<section id="listView">
+  <div class="hero"><h1>Find a place to call home</h1><div>Explore sample homes across the United States.</div>
+    <div class="filters">
+      <select id="stateFilter"><option value="">All states</option></select>
+      <select id="priceFilter"><option value="0">Any maximum price</option></select>
+      <input id="query" placeholder="Search state, city, address, or MLS number">
+    </div>
+  </div>
+  <p id="counter" class="muted"></p><div id="grid" class="grid"></div>
+  <div class="pager"><button id="prev">Previous</button><span id="pageLabel"></span><button id="next">Next</button></div>
+</section>
+
+<section id="detailView" class="hidden"></section>
+<section id="applyView" class="hidden"></section>
+</main>
+<footer>PrimeNest USA demo • Listings and payment information are fictional.</footer>
+<div id="lightbox" class="hidden"><div class="lightcontrols"><button id="lbPrev">Previous</button><button id="lbNext">Next</button><button id="lbClose">Close</button></div><img id="lbImage" alt="Property photo"></div>
+
+<script>
+const states=[
+["Alabama","AL","Birmingham","35203"],["Alaska","AK","Anchorage","99501"],["Arizona","AZ","Phoenix","85004"],["Arkansas","AR","Little Rock","72201"],["California","CA","Sacramento","95814"],["Colorado","CO","Denver","80202"],["Connecticut","CT","Hartford","06103"],["Delaware","DE","Wilmington","19801"],["Florida","FL","Tallahassee","32301"],["Georgia","GA","Atlanta","30303"],["Hawaii","HI","Honolulu","96813"],["Idaho","ID","Boise","83702"],["Illinois","IL","Springfield","62701"],["Indiana","IN","Indianapolis","46204"],["Iowa","IA","Des Moines","50309"],["Kansas","KS","Topeka","66603"],["Kentucky","KY","Frankfort","40601"],["Louisiana","LA","Baton Rouge","70801"],["Maine","ME","Augusta","04330"],["Maryland","MD","Annapolis","21401"],["Massachusetts","MA","Boston","02108"],["Michigan","MI","Lansing","48933"],["Minnesota","MN","Saint Paul","55101"],["Mississippi","MS","Jackson","39201"],["Missouri","MO","Jefferson City","65101"],["Montana","MT","Helena","59601"],["Nebraska","NE","Lincoln","68508"],["Nevada","NV","Carson City","89701"],["New Hampshire","NH","Concord","03301"],["New Jersey","NJ","Trenton","08608"],["New Mexico","NM","Santa Fe","87501"],["New York","NY","Albany","12207"],["North Carolina","NC","Raleigh","27601"],["North Dakota","ND","Bismarck","58501"],["Ohio","OH","Columbus","43215"],["Oklahoma","OK","Oklahoma City","73102"],["Oregon","OR","Salem","97301"],["Pennsylvania","PA","Harrisburg","17101"],["Rhode Island","RI","Providence","02903"],["South Carolina","SC","Columbia","29201"],["South Dakota","SD","Pierre","57501"],["Tennessee","TN","Nashville","37201"],["Texas","TX","Austin","78701"],["Utah","UT","Salt Lake City","84111"],["Vermont","VT","Montpelier","05602"],["Virginia","VA","Richmond","23219"],["Washington","WA","Olympia","98501"],["West Virginia","WV","Charleston","25301"],["Wisconsin","WI","Madison","53703"],["Wyoming","WY","Cheyenne","82001"]];
+const streets=["Oak Street","Maple Avenue","Cedar Lane","Pine Road","Willow Drive","Lakeview Court","Park Boulevard","River Road","Hillcrest Way","Sunset Drive","Meadow Lane","Forest Avenue","Highland Street","Washington Street","Lincoln Avenue","Spruce Court","Chestnut Road","Broadway","Garden Street","Ridge Road","Elm Street"];
+const photos=["photo-1600585154340-be6161a56a0c","photo-1600607687939-ce8a6c25118c","photo-1600566753086-00f18fb6b3ea","photo-1600607687920-4e2a09cf159d","photo-1600566753190-17f0baa2a6c3"];
+const img=(i)=>`https://images.unsplash.com/${photos[i%photos.length]}?auto=format&fit=crop&w=1000&q=80`;
+const homes=[];
+states.forEach((s,si)=>{for(let n=0;n<21;n++){homes.push({id:si*21+n,state:s[0],abbr:s[1],city:s[2],zip:s[3],street:`${110+n*17} ${streets[n]}`,mls:`PN${String(si*21+n+1).padStart(6,"0")}`,price:245000+si*17000+n*12500,beds:2+n%4,baths:1+(n%3),sqft:1250+n*48,photos:Array.from({length:5},(_,j)=>img(n+j)),desc:"Sample listing for demonstration only. Verify all property details independently."})}});
+const roomNames=["Kitchen","Living / Great Room","Primary Bedroom","Primary Bath","Front Exterior / Garage","Backyard / Patio"];
+let filtered=[],page=1,selected=null,lbIndex=0;
+const $=s=>document.querySelector(s);
+states.forEach(s=>$("#stateFilter").insertAdjacentHTML("beforeend",`<option value="${s[1]}">${s[0]} (${s[1]})</option>`));
+for(let p=400000;p<=4000000;p+=400000)$("#priceFilter").insertAdjacentHTML("beforeend",`<option value="${p}">Up to $${p.toLocaleString()}</option>`);
+function refresh(){const q=$("#query").value.toLowerCase(),st=$("#stateFilter").value,max=+$("#priceFilter").value;
+ filtered=homes.filter(h=>(!st||h.abbr===st)&&(!max||h.price<=max)&&`${h.state} ${h.abbr} ${h.city} ${h.street} ${h.mls}`.toLowerCase().includes(q));
+ const pages=Math.max(1,Math.ceil(filtered.length/24));page=Math.min(page,pages);$("#counter").textContent=`${filtered.length.toLocaleString()} sample homes`;$("#pageLabel").textContent=`Page ${page} of ${pages}`;
+ $("#grid").innerHTML=filtered.slice((page-1)*24,page*24).map(h=>`<article class="card"><div class="photo" style="background-image:url('${h.photos[0]}')"><span class="badge">${h.state} • 5 photos</span></div><div class="cardbody"><div class="price">$${h.price.toLocaleString()}</div><div class="muted">${h.mls}</div><h3>${h.street}, ${h.city}, ${h.abbr} ${h.zip}</h3><div class="specs">${h.beds} beds · ${h.baths} baths · ${h.sqft.toLocaleString()} sq ft</div><p class="muted">${h.desc}</p><button class="primary" data-id="${h.id}">Tour Rooms &amp; Layout</button></div></article>`).join("");
+ $("#grid").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>openDetail(homes[+b.dataset.id]));
+}
+$("#query").oninput=()=>{page=1;refresh()};$("#stateFilter").onchange=()=>{page=1;refresh()};$("#priceFilter").onchange=()=>{page=1;refresh()};
+$("#prev").onclick=()=>{page=Math.max(1,page-1);refresh()};$("#next").onclick=()=>{page++;refresh()};refresh();
+function show(id){["listView","detailView","applyView"].forEach(x=>$("#"+x).classList.toggle("hidden",x!==id));window.scrollTo(0,0)}
+function openDetail(h){selected=h;show("detailView");
+ $("#detailView").innerHTML=`<button class="secondary" id="back">← Back to listings</button><h1>${h.street}, ${h.city}, ${h.abbr}</h1><div class="detailtop">${h.photos.map((p,i)=>`<img src="${p}" data-photo="${i}" alt="Sample property photo">`).join("")}</div>
+ <div class="detail-layout"><div><h2>Interactive floor plan</h2><p class="muted">Select a room to jump to its section.</p>
+ <svg class="floor" viewBox="0 0 600 330" role="img" aria-label="Interactive sample floor plan">
+ <rect class="room" data-room="0" x="20" y="20" width="180" height="130"/><text x="70" y="90">Kitchen</text>
+ <rect class="room" data-room="1" x="200" y="20" width="220" height="130"/><text x="250" y="90">Living Room</text>
+ <rect class="room" data-room="2" x="20" y="150" width="210" height="130"/><text x="65" y="220">Primary Bedroom</text>
+ <rect class="room" data-room="3" x="230" y="150" width="130" height="130"/><text x="250" y="220">Primary Bath</text>
+ <rect class="room" data-room="4" x="420" y="20" width="160" height="130"/><text x="438" y="90">Exterior / Garage</text>
+ <rect class="room" data-room="5" x="360" y="150" width="220" height="130"/><text x="415" y="220">Backyard / Patio</text></svg>
+ <nav class="roomnav">${roomNames.map((r,i)=>`<button data-jump="${i}">${r}</button>`).join("")}</nav>
+ ${roomNames.map((r,i)=>`<section class="roomsection" id="room${i}"><h2>${r}</h2><p><b>Sample dimensions:</b> ${12+i} × ${10+i} ft</p><p>Demonstration room description and features for this fictional listing.</p><span class="badge" style="position:static;background:#dcfce7;color:#166534">Natural light</span> <span class="badge" style="position:static;background:#dcfce7;color:#166534">Sample finish</span><div class="specs">${h.photos.slice(0,3).map((p,j)=>`<img src="${h.photos[(i+j)%5]}" data-photo="${(i+j)%5}" alt="${r} photo" style="width:31%;height:150px;object-fit:cover;border-radius:8px;cursor:pointer">`).join("")}</div></section>`).join("")}
+ </div><aside class="panel stickybox"><h2>Private viewing</h2><div class="fee">$150.00 USDT</div><p>This is a UI demonstration. No payment is accepted or requested.</p><button class="primary" id="apply">Apply for Viewing — Demo</button></aside></div>`;
+ $("#back").onclick=()=>show("listView");$("#apply").onclick=openApply;
+ $("#detailView").querySelectorAll("[data-jump],.room").forEach(el=>el.onclick=()=>{const i=+(el.dataset.jump??el.dataset.room);document.querySelectorAll(".room").forEach(x=>x.classList.toggle("active",+x.dataset.room===i));$("#room"+i).scrollIntoView({behavior:"smooth",block:"start"})});
+ $("#detailView").querySelectorAll("[data-photo]").forEach(el=>el.onclick=()=>lightbox(+el.dataset.photo));
+}
+function lightbox(i){lbIndex=i;$("#lbImage").src=selected.photos[lbIndex];$("#lightbox").classList.remove("hidden")}
+$("#lbClose").onclick=()=>$("#lightbox").classList.add("hidden");$("#lbPrev").onclick=()=>{lbIndex=(lbIndex+4)%5;$("#lbImage").src=selected.photos[lbIndex]};$("#lbNext").onclick=()=>{lbIndex=(lbIndex+1)%5;$("#lbImage").src=selected.photos[lbIndex]};
+function openApply(){show("applyView");const min=new Date();min.setDate(min.getDate()+3);const minDate=min.toISOString().slice(0,10);
+ $("#applyView").innerHTML=`<div class="notice"><b>DEMO ONLY — $150.00 USDT viewing fee shown for interface preview.</b><br>No wallet address is provided, and no funds or personal information are sent.</div>
+ <div class="panel" style="padding:22px"><button id="detailBack">← Property details</button><h1>Viewing application</h1><p>${selected.street}, ${selected.city}, ${selected.abbr} ${selected.zip} · $${selected.price.toLocaleString()}</p>
+ <form id="form"><div class="formgrid">
+ <label>Applicant full name<input required autocomplete="name"></label><label>Phone number<input required type="tel" autocomplete="tel"></label>
+ <label>Email address<input required type="email" autocomplete="email"></label><label>Favorite viewing day<input required type="date" min="${minDate}"></label>
+ <label>Preferred time slot<select required><option value="">Choose a time</option><option>9:00 AM–12:00 PM</option><option>12:00 PM–3:00 PM</option><option>3:00 PM–6:00 PM</option></select></label>
+ <div class="wide notice"><b>Payment preview: $150.00 USDT</b><p>Wallet/network payment is disabled in this demo.</p>
+ <label>Network selector <select disabled><option>TRC20 — demo only</option><option>BEP20 — demo only</option><option>ERC20 — demo only</option></select></label><p>Wallet: <code>Not available in demo</code></p>
+ <label>Optional transaction ID<input disabled placeholder="Disabled in demo"></label>
+ <label>Payment screenshot<input type="file" accept="image/*" disabled></label></div>
+ <button class="primary wide">Submit demo application</button></div></form><div id="status" class="hidden"></div></div>`;
+ $("#detailBack").onclick=()=>openDetail(selected);
+ $("#form").onsubmit=e=>{e.preventDefault();const code="PN-"+Math.random().toString(36).slice(2,8).toUpperCase();$("#form").classList.add("hidden");$("#status").classList.remove("hidden");$("#status").innerHTML=`<h2>Viewing Application Status</h2><div class="notice"><b>Demo application received.</b><br>Reference: ${code}<br>Property: ${selected.street}, ${selected.city}, ${selected.abbr}<br>No payment was made and no information was sent to a server. You may now leave this page.</div><button class="primary" onclick="show('listView')">Return to listings</button>`};
+}
+</script>
+</body>
+</html>
